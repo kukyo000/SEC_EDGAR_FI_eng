@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: stg_num
+    description: >
+      One row per number reported in a filing, typed and renamed from raw.num_raw.
+      No filtering, joins or deduplication. Business rules start in int_facts_mapped.
+    columns:
+      - name: adsh
+        description: Accession number of the filing that reported the number.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_sub')
+              field: adsh
+              config:
+                severity: warn
+
+      - name: tag
+        description: XBRL tag name of the reported concept (for example Revenues).
+        tests:
+          - not_null
+
+      - name: version
+        description: Taxonomy version of the tag (for example us-gaap/2018), or the filing id for company-specific tags.
+        tests:
+          - not_null
+
+      - name: value_end_date
+        description: Last day the number covers. For a balance it is the balance date. For a flow it is the end of the period.
+        tests:
+          - not_null
+
+      - name: duration_quarters
+        description: Length of the period in quarters. 0 is a point in time, 1 is one quarter, 4 is a full year.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [0, 1, 2, 3, 4]
+              config:
+                severity: warn
+
+      - name: uom
+        description: Unit of the value, such as USD, shares or USD/shares.
+        tests:
+          - not_null
+
+      - name: segments
+        description: Business segment or other breakdown the number belongs to. NULL means a whole-company number.
+
+      - name: coreg
+        description: Co-registrant the number belongs to. NULL means the main filer.
+
+      - name: value
+        description: The reported number. May be NULL when the filing reports a nil value.

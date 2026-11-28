@@ -1,0 +1,44 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      SEC Financial Statement Data Sets loaded into DuckDB by scripts/load_duckdb.py.
+      Every column arrives as text, so staging models do all casting.
+    schema: raw
+    tables:
+      - name: sub_raw
+        description: One row per filing (submission). Filer details, form type, period and filing dates.
+        columns:
+          - name: adsh
+            description: Accession number, the unique id of a filing.
+            tests:
+              - unique
+              - not_null
+          - name: cik
+            description: Central Index Key, the SEC id of the company.
+            tests:
+              - not_null
+
+      - name: num_raw
+        description: One row per reported number. Joins to sub_raw on adsh and to tag_raw on tag and version.
+        columns:
+          - name: adsh
+            description: Accession number of the filing that reported the value.
+            tests:
+              - not_null
+          - name: tag
+            description: XBRL tag name of the reported concept.
+            tests:
+              - not_null
+
+      - name: tag_raw
+        description: Definition of every XBRL tag (label, datatype, credit or debit, instant or duration).
+        columns:
+          - name: tag
+            description: XBRL tag name.
+            tests:
+              - not_null
+
+      - name: pre_raw
+        description: Presentation data. Shows which statement and line each tag appears on in a filing. Optional for the marts.

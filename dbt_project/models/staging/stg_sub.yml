@@ -1,0 +1,76 @@
+version: 2
+
+models:
+  - name: stg_sub
+    description: >
+      One row per SEC filing, typed and renamed from raw.sub_raw.
+      No filtering and no joins. Business rules start in int_filings.
+    columns:
+      - name: adsh
+        description: Accession number, the unique id of a filing.
+        tests:
+          - unique
+          - not_null
+
+      - name: cik
+        description: SEC Central Index Key of the company.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('seed_companies')
+              field: cik
+              config:
+                severity: warn
+
+      - name: company_name_sec
+        description: Company name exactly as written in the filing (for example COSTCO WHOLESALE CORP /NEW). Not the clean name.
+
+      - name: sic
+        description: Standard Industrial Classification code of the company.
+
+      - name: fiscal_year_end_mmdd
+        description: Month and day the company's fiscal year ends, kept as text (for example 0831).
+        tests:
+          - not_null
+
+      - name: form
+        description: Filing type, such as 10-K (annual) or 10-Q (quarterly).
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['10-K', '10-Q']
+              config:
+                severity: warn
+
+      - name: period_end_date
+        description: Last day of the period the filing covers.
+        tests:
+          - not_null
+
+      - name: sec_fy
+        description: Fiscal year as labelled by the filer. Unreliable for non-calendar filers, so kept only for comparison.
+
+      - name: sec_fp
+        description: Fiscal period as labelled by the filer (FY, Q1, Q2, Q3).
+        tests:
+          - accepted_values:
+              values: ['FY', 'Q1', 'Q2', 'Q3', 'Q4']
+              config:
+                severity: warn
+
+      - name: filed_date
+        description: Date the filing was submitted to the SEC.
+        tests:
+          - not_null
+
+      - name: accepted_at
+        description: Exact time the SEC accepted the filing.
+
+      - name: is_amended_later
+        description: True if a later amendment to this filing exists.
+
+      - name: state
+        description: State of the company's business address.
+
+      - name: city
+        description: City of the company's business address.
