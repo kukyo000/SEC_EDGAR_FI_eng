@@ -1,0 +1,58 @@
+version: 2
+
+seeds:
+  - name: seed_companies
+    description: One row per tracked company. Supplies ticker, clean name and sector, which the SEC sub table lacks.
+    columns:
+      - name: cik
+        description: SEC Central Index Key.
+        tests:
+          - unique
+          - not_null
+      - name: ticker
+        description: Stock ticker symbol.
+        tests:
+          - unique
+          - not_null
+      - name: company_name
+        description: Short plain name used in questions.
+        tests:
+          - not_null
+      - name: sector
+        description: GICS-style sector label assigned by hand.
+        tests:
+          - not_null
+
+  - name: seed_metric_map
+    description: Maps raw XBRL tags to standard metric names. Lower priority number wins when a company reports several tags for one metric.
+    columns:
+      - name: tag
+        description: Raw XBRL tag name as it appears in num.
+        tests:
+          - unique
+          - not_null
+      - name: metric_name
+        description: Standard metric name used as a column in the marts.
+        tests:
+          - not_null
+      - name: statement
+        description: Financial statement the metric belongs to.
+        tests:
+          - accepted_values:
+              values: ['income_statement', 'balance_sheet', 'cash_flow']
+      - name: period_type
+        description: duration for flows (income and cash flow) and instant for balances.
+        tests:
+          - accepted_values:
+              values: ['duration', 'instant']
+      - name: unit
+        description: Expected unit of measure in num.
+        tests:
+          - accepted_values:
+              values: ['USD', 'USD/shares', 'shares']
+      - name: priority
+        description: Tie-break order among tags that map to the same metric.
+        tests:
+          - not_null
+      - name: description
+        description: Plain-English meaning of the metric, reused in dim_metric.
