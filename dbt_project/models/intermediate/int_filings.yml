@@ -1,0 +1,90 @@
+version: 2
+
+models:
+  - name: int_filings
+    description: >
+      One row per annual (10-K) filing for the tracked companies, enriched with ticker,
+      clean company name and sector from seed_companies. Adds our own fiscal_year, which is
+      the calendar year in which the company's fiscal year ends. Every fact model joins to this table.
+
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - cik
+            - fiscal_year
+
+    columns:
+      - name: adsh
+        description: Accession number, the unique id of the filing.
+        tests:
+          - unique
+          - not_null
+
+      - name: cik
+        description: SEC Central Index Key of the company.
+        tests:
+          - not_null
+
+      - name: ticker
+        description: Stock ticker symbol from seed_companies.
+        tests:
+          - not_null
+
+      - name: company_name
+        description: Clean short company name from seed_companies, used in questions.
+        tests:
+          - not_null
+
+      - name: company_name_sec
+        description: Company name exactly as written in the filing.
+
+      - name: sector
+        description: GICS-style sector label from seed_companies.
+        tests:
+          - not_null
+
+      - name: sic
+        description: Standard Industrial Classification code from the filing.
+
+      - name: form
+        description: Filing type. Only 10-K (annual report) is kept in this model.
+        tests:
+          - accepted_values:
+              values: ['10-K']
+
+      - name: period_end_date
+        description: Last day of the fiscal year the filing covers.
+        tests:
+          - not_null
+
+      - name: fiscal_year
+        description: >
+          Calendar year in which the fiscal year ends. Walmart's year ending 2018-01-31 is 2018.
+          This can differ from the SEC's own fy label for January year-ends.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 2017
+              max_value: 2025
+              config:
+                severity: warn
+
+      - name: sec_fy
+        description: Fiscal year as labelled by the filer. Kept only to compare with fiscal_year.
+
+      - name: filed_date
+        description: Date the filing was submitted to the SEC.
+        tests:
+          - not_null
+
+      - name: accepted_at
+        description: Exact time the SEC accepted the filing.
+
+      - name: is_amended_later
+        description: True if a later amendment to this filing exists.
+
+      - name: state
+        description: State of the company's business address.
+
+      - name: city
+        description: City of the company's business address.

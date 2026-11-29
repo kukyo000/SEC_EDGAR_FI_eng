@@ -1,0 +1,109 @@
+version: 2
+
+models:
+  - name: int_facts_mapped
+    description: >
+      Whole-company annual numbers from the tracked 10-K filings, translated from raw XBRL tags
+      into standard metric names using seed_metric_map. Each 10-K also reports earlier years,
+      so one company, year and metric can appear several times (different filings or tags).
+      Duplicates are expected here and are resolved in int_facts_deduped.
+
+    tests:
+      - dbt_utils.expression_is_true:
+          expression: "(period_type = 'instant' and duration_quarters = 0) or (period_type = 'duration' and duration_quarters = 4)"
+
+    columns:
+      - name: adsh
+        description: Accession number of the filing that reported the number.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('int_filings')
+              field: adsh
+
+      - name: cik
+        description: SEC Central Index Key of the company.
+        tests:
+          - not_null
+
+      - name: ticker
+        description: Stock ticker symbol of the company.
+        tests:
+          - not_null
+
+      - name: filed_date
+        description: Date the reporting filing was submitted to the SEC. Used to prefer the latest filing.
+        tests:
+          - not_null
+
+      - name: filing_fiscal_year
+        description: Fiscal year of the filing that reported the number.
+        tests:
+          - not_null
+
+      - name: value_end_date
+        description: Last day the number covers.
+        tests:
+          - not_null
+
+      - name: fact_fiscal_year
+        description: Fiscal year the number belongs to, taken as the calendar year of value_end_date.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 2017
+              max_value: 2025
+              config:
+                severity: warn
+
+      - name: metric_name
+        description: Standard metric name from seed_metric_map.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('seed_metric_map')
+              field: metric_name
+
+      - name: statement
+        description: Financial statement the metric belongs to.
+        tests:
+          - accepted_values:
+              values: ['income_statement', 'balance_sheet', 'cash_flow']
+
+      - name: period_type
+        description: duration for flows over a period, instant for balances at a point in time.
+        tests:
+          - accepted_values:
+              values: ['duration', 'instant']
+
+      - name: priority
+        description: Tie-break order among tags mapped to the same metric. Lower wins.
+        tests:
+          - not_null
+
+      - name: tag
+        description: Original XBRL tag name the value was reported under.
+        tests:
+          - not_null
+
+      - name: version
+        description: Taxonomy version of the original tag (us-gaap only).
+        tests:
+          - not_null
+
+      - name: uom
+        description: Unit of the value.
+        tests:
+          - accepted_values:
+              values: ['USD', 'USD/shares', 'shares']
+
+      - name: duration_quarters
+        description: Length of the period in quarters. 0 for balances and 4 for full-year flows.
+        tests:
+          - accepted_values:
+              values: [0, 4]
+
+      - name: value
+        description: The reported number.
+        tests:
+          - not_null
