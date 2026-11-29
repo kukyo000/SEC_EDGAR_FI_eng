@@ -1,0 +1,56 @@
+version: 2
+
+models:
+  - name: stg_tag
+    description: >
+      One row per XBRL tag definition (tag plus version), typed and renamed from raw.tag_raw.
+      The raw table holds one copy per quarterly download, so copies are collapsed to a single row here.
+      Used to profile tags and to check seed_metric_map, not as a mart source.
+
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - tag
+            - version
+
+    columns:
+      - name: tag
+        description: XBRL tag name (for example Revenues).
+        tests:
+          - not_null
+
+      - name: version
+        description: Taxonomy version of the tag (for example us-gaap/2018), or the filing id for company-specific tags.
+        tests:
+          - not_null
+
+      - name: is_custom
+        description: True if the tag was invented by the company and is not part of the standard taxonomy.
+        tests:
+          - not_null
+
+      - name: is_abstract
+        description: True if the tag is a heading or grouping line that never carries a number.
+        tests:
+          - not_null
+
+      - name: data_type
+        description: Kind of value the tag holds, such as monetary, shares or perShare.
+
+      - name: period_type
+        description: instant for a balance at a point in time, duration for a flow over a period.
+        tests:
+          - not_null:
+              config:
+                severity: warn
+          - accepted_values:
+              values: ['instant', 'duration']
+
+      - name: credit_debit
+        description: Normal balance side for monetary tags (credit or debit). NULL for non-monetary tags.
+        tests:
+          - accepted_values:
+              values: ['credit', 'debit']
+
+      - name: tag_label
+        description: Human-readable label of the tag. May be NULL for some company-specific tags.

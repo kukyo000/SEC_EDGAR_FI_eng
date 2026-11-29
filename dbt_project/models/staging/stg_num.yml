@@ -5,6 +5,19 @@ models:
     description: >
       One row per number reported in a filing, typed and renamed from raw.num_raw.
       No filtering, joins or deduplication. Business rules start in int_facts_mapped.
+
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - adsh
+            - tag
+            - version
+            - value_end_date
+            - duration_quarters
+            - uom
+            - segments
+            - coreg
+
     columns:
       - name: adsh
         description: Accession number of the filing that reported the number.

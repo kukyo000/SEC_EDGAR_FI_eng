@@ -11,10 +11,10 @@ staged_data as (SELECT
             --0 means a point in time (balance sheet), 4 means a full year, 1 means one quarter.
             cast(nullif(trim(qtrs),'') as int) as duration_quarters ,
 
-            nullif(trim(uom),'') as uom,
+            nullif(trim(uom),'')  as uom,
             nullif(trim(segments),'') as segments,
             nullif(trim(coreg),'') as coreg,
-            cast(nullif(trim(value),'') as decimal) as value
+            cast(nullif(trim(value),'') as double) as value
 
             from source_data
 
