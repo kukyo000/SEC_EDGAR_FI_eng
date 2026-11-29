@@ -31,6 +31,11 @@ seeds:
         tests:
           - unique
           - not_null
+          - relationships:
+              to: ref('stg_tag')
+              field: tag
+              config:
+                severity: warn
       - name: metric_name
         description: Standard metric name used as a column in the marts.
         tests:
