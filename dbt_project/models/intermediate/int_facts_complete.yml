@@ -1,0 +1,121 @@
+version: 2
+
+models:
+  - name: int_facts_complete
+    description: >
+      All reported values from int_facts_deduped plus calculated values for gaps: gross_profit
+      (revenue - cost_of_revenue), total_liabilities (total_liabilities_and_equity - stockholders_equity)
+      and free_cash_flow (operating_cash_flow - capital_expenditures). Calculated rows are marked
+      with is_derived = true. One row per company, fiscal year and metric.
+
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - cik
+            - fact_fiscal_year
+            - metric_name
+      - dbt_utils.expression_is_true:
+          expression: "is_derived = (version = 'derived')"
+
+    columns:
+      - name: adsh
+        description: Accession number of the filing the value comes from. For derived rows, the filing of the first input.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('int_filings')
+              field: adsh
+
+      - name: cik
+        description: SEC Central Index Key of the company.
+        tests:
+          - not_null
+
+      - name: ticker
+        description: Stock ticker symbol of the company.
+        tests:
+          - not_null
+
+      - name: filed_date
+        description: Date the source filing was submitted to the SEC.
+        tests:
+          - not_null
+
+      - name: filing_fiscal_year
+        description: Fiscal year of the filing the value was taken from.
+        tests:
+          - not_null
+
+      - name: value_end_date
+        description: Last day the number covers.
+        tests:
+          - not_null
+
+      - name: fact_fiscal_year
+        description: Fiscal year the number belongs to, taken as the calendar year of value_end_date.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 2017
+              max_value: 2025
+              config:
+                severity: warn
+
+      - name: metric_name
+        description: Standard metric name. Includes the derived metrics gross_profit, total_liabilities and free_cash_flow.
+        tests:
+          - not_null
+
+      - name: statement
+        description: Financial statement the metric belongs to.
+        tests:
+          - accepted_values:
+              values: ['income_statement', 'balance_sheet', 'cash_flow']
+
+      - name: period_type
+        description: duration for flows over a period, instant for balances at a point in time.
+        tests:
+          - accepted_values:
+              values: ['duration', 'instant']
+
+      - name: priority
+        description: Priority of the source tag. 99 for derived rows.
+        tests:
+          - not_null
+
+      - name: tag
+        description: Original XBRL tag, or a text describing the calculation for derived rows.
+        tests:
+          - not_null
+
+      - name: version
+        description: Taxonomy version of the tag, or the text derived for calculated rows.
+        tests:
+          - not_null
+
+      - name: uom
+        description: Unit of the value.
+        tests:
+          - accepted_values:
+              values: ['USD', 'USD/shares', 'shares']
+
+      - name: duration_quarters
+        description: Length of the period in quarters. 0 for balances and 4 for full-year flows.
+        tests:
+          - accepted_values:
+              values: [0, 4]
+
+      - name: value
+        description: The reported or calculated number.
+        tests:
+          - not_null
+
+      - name: was_restated
+        description: True if copies of the number (or of either input for derived rows) disagreed across filings.
+        tests:
+          - not_null
+
+      - name: is_derived
+        description: True if the value was calculated by us, false if it was reported by the company.
+        tests:
+          - not_null

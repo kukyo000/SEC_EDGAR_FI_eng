@@ -1,0 +1,116 @@
+version: 2
+
+models:
+  - name: int_facts_deduped
+    description: >
+      Exactly one value per company, fiscal year and metric. When the same number appears in several
+      filings or under several tags, the latest filing wins, then the lowest tag priority, then the
+      latest value date. Lineage columns (adsh, filed_date, tag, version) show where each value came from.
+
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - cik
+            - fact_fiscal_year
+            - metric_name
+
+    columns:
+      - name: adsh
+        description: Accession number of the filing the chosen value comes from.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('int_filings')
+              field: adsh
+
+      - name: cik
+        description: SEC Central Index Key of the company.
+        tests:
+          - not_null
+
+      - name: ticker
+        description: Stock ticker symbol of the company.
+        tests:
+          - not_null
+
+      - name: filed_date
+        description: Date the source filing was submitted to the SEC.
+        tests:
+          - not_null
+
+      - name: filing_fiscal_year
+        description: Fiscal year of the filing the value was taken from. Can be later than fact_fiscal_year for restated or comparison values.
+        tests:
+          - not_null
+
+      - name: value_end_date
+        description: Last day the number covers.
+        tests:
+          - not_null
+
+      - name: fact_fiscal_year
+        description: Fiscal year the number belongs to, taken as the calendar year of value_end_date.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 2017
+              max_value: 2025
+              config:
+                severity: warn
+
+      - name: metric_name
+        description: Standard metric name from seed_metric_map.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('seed_metric_map')
+              field: metric_name
+
+      - name: statement
+        description: Financial statement the metric belongs to.
+        tests:
+          - accepted_values:
+              values: ['income_statement', 'balance_sheet', 'cash_flow']
+
+      - name: period_type
+        description: duration for flows over a period, instant for balances at a point in time.
+        tests:
+          - accepted_values:
+              values: ['duration', 'instant']
+
+      - name: priority
+        description: Priority of the tag the chosen value was reported under. Lower is preferred.
+        tests:
+          - not_null
+
+      - name: tag
+        description: Original XBRL tag the chosen value was reported under.
+        tests:
+          - not_null
+
+      - name: version
+        description: Taxonomy version of the original tag.
+        tests:
+          - not_null
+
+      - name: uom
+        description: Unit of the value.
+        tests:
+          - accepted_values:
+              values: ['USD', 'USD/shares', 'shares']
+
+      - name: duration_quarters
+        description: Length of the period in quarters. 0 for balances and 4 for full-year flows.
+        tests:
+          - accepted_values:
+              values: [0, 4]
+
+      - name: value
+        description: The chosen reported number.
+        tests:
+          - not_null
+
+      - name: was_restated
+        description: True if the copies of this number found across filings and tags did not all agree.
+        tests:
+          - not_null
