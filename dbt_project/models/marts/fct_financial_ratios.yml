@@ -1,0 +1,84 @@
+version: 2
+
+models:
+  - name: fct_financial_ratios
+    description: >
+      One row per company and fiscal year with calculated ratios built from the income statement,
+      balance sheet and cash flow tables. Percentages are numbers like 38.2 meaning 38.2 percent.
+      A ratio is blank when its inputs are missing or its denominator is zero or not positive.
+    meta:
+      llm_visible: true
+
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - cik
+            - fiscal_year
+
+    columns:
+      - name: cik
+        description: SEC Central Index Key of the company. Joins to dim_company.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_company')
+              field: cik
+
+      - name: ticker
+        description: Stock ticker symbol of the company. Joins to dim_company.
+        tests:
+          - not_null
+
+      - name: fiscal_year
+        description: Calendar year in which the company fiscal year ends.
+        tests:
+          - not_null
+
+      - name: period_end_date
+        description: Last day of the fiscal year.
+
+      - name: gross_margin_pct
+        description: Gross profit as a percentage of revenue.
+        tests:
+          - dbt_utils.accepted_range:
+              max_value: 100
+              config:
+                severity: warn
+
+      - name: operating_margin_pct
+        description: Operating income as a percentage of revenue.
+
+      - name: net_margin_pct
+        description: Net income as a percentage of revenue.
+
+      - name: free_cash_flow_margin_pct
+        description: Free cash flow as a percentage of revenue.
+
+      - name: rd_intensity_pct
+        description: Research and development spending as a percentage of revenue.
+
+      - name: effective_tax_rate_pct
+        description: Income tax expense as a percentage of pre-tax income.
+
+      - name: return_on_equity_pct
+        description: Net income as a percentage of year-end stockholders equity. Blank when equity is not positive.
+
+      - name: return_on_assets_pct
+        description: Net income as a percentage of year-end total assets.
+
+      - name: debt_to_equity
+        description: Long-term debt divided by stockholders equity. Blank when equity is not positive.
+
+      - name: current_ratio
+        description: Current assets divided by current liabilities.
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              config:
+                severity: warn
+
+      - name: revenue_growth_yoy_pct
+        description: Revenue growth compared with the previous fiscal year. Blank for the first year.
+
+      - name: net_income_growth_yoy_pct
+        description: Net income growth compared with the previous fiscal year. Blank for the first year or when previous net income is not positive.

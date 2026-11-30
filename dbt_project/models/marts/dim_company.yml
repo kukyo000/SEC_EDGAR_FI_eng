@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: dim_company
+    description: >
+      One row per tracked company. Use it to find a company by name, ticker or sector and to see
+      which fiscal years of data exist. Join to the fct tables on cik or ticker.
+    meta:
+      llm_visible: true
+
+    columns:
+      - name: cik
+        description: SEC Central Index Key, the unique company id.
+        tests:
+          - unique
+          - not_null
+
+      - name: ticker
+        description: Stock ticker symbol, for example AAPL.
+        tests:
+          - unique
+          - not_null
+
+      - name: company_name
+        description: Short plain company name, for example Apple.
+        tests:
+          - not_null
+
+      - name: sector
+        description: GICS-style sector, for example Information Technology or Financials.
+        tests:
+          - not_null
+
+      - name: legal_name
+        description: Company name as written in its most recent annual filing.
+
+      - name: sic
+        description: Standard Industrial Classification code from the most recent annual filing.
+
+      - name: state
+        description: State of the company business address.
+
+      - name: city
+        description: City of the company business address.
+
+      - name: fiscal_year_end_month
+        description: Month number (1 to 12) in which the company fiscal year ends.
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 1
+              max_value: 12
+
+      - name: first_fiscal_year
+        description: Earliest fiscal year with data for this company.
+
+      - name: last_fiscal_year
+        description: Latest fiscal year with data for this company.
+
+      - name: fiscal_years_available
+        description: Number of fiscal years with data for this company.

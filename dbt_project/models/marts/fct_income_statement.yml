@@ -1,0 +1,104 @@
+version: 2
+
+models:
+  - name: fct_income_statement
+    description: >
+      One row per company and fiscal year with income statement figures as columns.
+      Money amounts are in US dollars. Blank means the company does not report that figure.
+    meta:
+      llm_visible: true
+
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - cik
+            - fiscal_year
+
+    columns:
+      - name: cik
+        description: SEC Central Index Key of the company. Joins to dim_company.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_company')
+              field: cik
+
+      - name: ticker
+        description: Stock ticker symbol of the company. Joins to dim_company.
+        tests:
+          - not_null
+
+      - name: fiscal_year
+        description: Calendar year in which the company fiscal year ends.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 2017
+              max_value: 2025
+              config:
+                severity: warn
+
+      - name: period_end_date
+        description: Last day of the fiscal year.
+        tests:
+          - not_null
+
+      - name: revenue
+        description: Total net revenue or sales for the fiscal year, in US dollars.
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: cost_of_revenue
+        description: Direct cost of the goods and services sold, in US dollars.
+
+      - name: gross_profit
+        description: Revenue minus cost of revenue, in US dollars. Calculated when not reported.
+
+      - name: research_and_development
+        description: Spending on research and development, in US dollars.
+
+      - name: selling_general_admin
+        description: Selling, general and administrative expenses, in US dollars.
+
+      - name: operating_expenses
+        description: Total operating expenses, in US dollars.
+
+      - name: operating_income
+        description: Profit from core operations before interest and tax, in US dollars.
+
+      - name: interest_expense
+        description: Interest paid on debt, in US dollars.
+
+      - name: income_before_tax
+        description: Pre-tax income from continuing operations, in US dollars.
+
+      - name: income_tax_expense
+        description: Income tax expense for the year, in US dollars.
+
+      - name: net_income
+        description: Net income attributable to shareholders, in US dollars.
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: eps_basic
+        description: Basic earnings per share, in US dollars per share.
+
+      - name: eps_diluted
+        description: Diluted earnings per share, in US dollars per share.
+
+      - name: diluted_shares
+        description: Weighted average diluted shares outstanding, as a share count.
+
+      - name: has_derived_values
+        description: True if any figure in this row was calculated by us instead of reported.
+        tests:
+          - not_null
+
+      - name: has_restated_values
+        description: True if any figure in this row differed between filings and the latest was used.
+        tests:
+          - not_null

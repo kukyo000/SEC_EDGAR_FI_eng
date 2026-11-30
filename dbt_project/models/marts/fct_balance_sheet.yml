@@ -1,0 +1,90 @@
+version: 2
+
+models:
+  - name: fct_balance_sheet
+    description: >
+      One row per company and fiscal year with balance sheet figures as columns, measured at the
+      fiscal year end. Money amounts are in US dollars. Blank means the company does not report that figure.
+    meta:
+      llm_visible: true
+
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - cik
+            - fiscal_year
+      - dbt_utils.expression_is_true:
+          expression: "abs(total_assets - total_liabilities_and_equity) < 1000"
+          config:
+            severity: warn
+      - dbt_utils.expression_is_true:
+          expression: "total_assets >= total_current_assets"
+          config:
+            severity: warn
+
+    columns:
+      - name: cik
+        description: SEC Central Index Key of the company. Joins to dim_company.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_company')
+              field: cik
+
+      - name: ticker
+        description: Stock ticker symbol of the company. Joins to dim_company.
+        tests:
+          - not_null
+
+      - name: fiscal_year
+        description: Calendar year in which the company fiscal year ends.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 2017
+              max_value: 2025
+              config:
+                severity: warn
+
+      - name: period_end_date
+        description: Balance sheet date, the last day of the fiscal year.
+        tests:
+          - not_null
+
+      - name: cash_and_equivalents
+        description: Cash and cash equivalents at fiscal year end, in US dollars.
+
+      - name: total_current_assets
+        description: Assets expected to turn into cash within a year, in US dollars.
+
+      - name: total_assets
+        description: Total assets at fiscal year end, in US dollars.
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+      - name: total_current_liabilities
+        description: Obligations due within a year, in US dollars.
+
+      - name: total_liabilities
+        description: Total liabilities at fiscal year end, in US dollars. Calculated when not reported.
+
+      - name: total_liabilities_and_equity
+        description: Total liabilities plus equity, in US dollars. Equals total assets.
+
+      - name: stockholders_equity
+        description: Shareholders equity at fiscal year end, in US dollars.
+
+      - name: long_term_debt
+        description: Long-term debt due after one year, in US dollars.
+
+      - name: has_derived_values
+        description: True if any figure in this row was calculated by us instead of reported.
+        tests:
+          - not_null
+
+      - name: has_restated_values
+        description: True if any figure in this row differed between filings and the latest was used.
+        tests:
+          - not_null

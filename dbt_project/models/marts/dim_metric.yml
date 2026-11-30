@@ -1,0 +1,51 @@
+version: 2
+
+models:
+  - name: dim_metric
+    description: >
+      A catalog of every metric column in the fct tables. Each row says which table and column holds
+      the metric, what it means, its unit and which raw tags or formula it comes from.
+    meta:
+      llm_visible: true
+
+    columns:
+      - name: metric_name
+        description: Metric name, identical to the column name in the mart table.
+        tests:
+          - unique
+          - not_null
+
+      - name: statement
+        description: Statement the metric belongs to, or ratio for calculated ratios.
+        tests:
+          - accepted_values:
+              values: ['income_statement', 'balance_sheet', 'cash_flow', 'ratio']
+
+      - name: mart_table
+        description: Name of the mart table that holds this metric as a column.
+        tests:
+          - not_null
+
+      - name: period_type
+        description: duration for flows over a period, instant for balances, calculated for ratios.
+        tests:
+          - accepted_values:
+              values: ['duration', 'instant', 'calculated']
+
+      - name: unit
+        description: Unit of the metric, such as USD, USD/shares, shares, percent or ratio.
+        tests:
+          - not_null
+
+      - name: description
+        description: Plain-English meaning of the metric.
+        tests:
+          - not_null
+
+      - name: source_tags
+        description: Raw XBRL tags in priority order, or the formula for calculated metrics.
+
+      - name: can_be_derived
+        description: True if this metric is calculated by us when the company does not report it.
+        tests:
+          - not_null

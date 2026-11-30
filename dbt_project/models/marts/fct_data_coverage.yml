@@ -1,0 +1,65 @@
+version: 2
+
+models:
+  - name: fct_data_coverage
+    description: >
+      A data quality summary with one row per company and fiscal year. It shows how many of the
+      expected metrics have a value, how many were calculated by us and which ones are missing.
+      Useful for explaining gaps, for example banks that do not report cost of revenue.
+
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - cik
+            - fiscal_year
+      - dbt_utils.expression_is_true:
+          expression: "metrics_available + metrics_missing = metrics_expected"
+
+    columns:
+      - name: cik
+        description: SEC Central Index Key of the company. Joins to dim_company.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_company')
+              field: cik
+
+      - name: ticker
+        description: Stock ticker symbol of the company.
+        tests:
+          - not_null
+
+      - name: fiscal_year
+        description: Calendar year in which the company fiscal year ends.
+        tests:
+          - not_null
+
+      - name: metrics_expected
+        description: Number of metrics checked for this company and year.
+        tests:
+          - not_null
+
+      - name: metrics_available
+        description: Number of metrics that have a value.
+        tests:
+          - not_null
+
+      - name: metrics_derived
+        description: Number of metrics whose value was calculated by us.
+        tests:
+          - not_null
+
+      - name: metrics_missing
+        description: Number of metrics with no value.
+        tests:
+          - not_null
+
+      - name: coverage_pct
+        description: Share of expected metrics that have a value, as a percentage.
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 100
+
+      - name: missing_metrics
+        description: Comma separated list of the metrics with no value. Blank when nothing is missing.
