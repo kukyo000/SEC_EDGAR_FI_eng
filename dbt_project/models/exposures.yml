@@ -1,0 +1,19 @@
+version: 2
+
+exposures:
+  - name: dail_sql_text_to_sql
+    label: DAIL-SQL text-to-SQL engine
+    type: application
+    maturity: medium
+    description: >
+      Natural language questions about SEC financials are turned into SQL by the DAIL-SQL pipeline.
+      It reads only the dim tables, the wide fct tables and the ratios table.
+    owner:
+      name: SEC Financial Engine
+    depends_on:
+      - ref('dim_company')
+      - ref('dim_metric')
+      - ref('fct_income_statement')
+      - ref('fct_balance_sheet')
+      - ref('fct_cash_flow')
+      - ref('fct_financial_ratios')
