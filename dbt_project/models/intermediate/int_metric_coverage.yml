@@ -1,0 +1,52 @@
+version: 2
+
+models:
+  - name: int_metric_coverage
+    description: >
+      A checklist with one row for every company, fiscal year and metric. It shows whether a value
+      exists (has_value) and whether it was calculated by us (is_derived). Metrics that no company
+      reports still appear here as gaps, because the metric list comes from seed_metric_map.
+
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - cik
+            - fact_fiscal_year
+            - metric_name
+
+    columns:
+      - name: cik
+        description: SEC Central Index Key of the company.
+        tests:
+          - not_null
+
+      - name: ticker
+        description: Stock ticker symbol of the company.
+        tests:
+          - not_null
+
+      - name: fact_fiscal_year
+        description: Fiscal year of the checklist row.
+        tests:
+          - not_null
+
+      - name: metric_name
+        description: Standard metric name, including free_cash_flow.
+        tests:
+          - not_null
+
+      - name: statement
+        description: Financial statement the metric belongs to.
+        tests:
+          - accepted_values:
+              values: ['income_statement', 'balance_sheet', 'cash_flow']
+
+      - name: has_value
+        description: True if a value exists for this company, year and metric.
+        tests:
+          - not_null
+
+      - name: is_derived
+        description: True if the value was calculated by us instead of reported by the company.
+        tests:
+          - not_null
