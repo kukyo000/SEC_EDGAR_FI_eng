@@ -1,0 +1,352 @@
+[
+  {
+    "id": "sec_pool_01",
+    "category": "single_metric",
+    "difficulty": "easy",
+    "question": "What was Apple's revenue in fiscal year 2023?",
+    "sql": "SELECT revenue FROM marts.fct_income_statement WHERE ticker = 'AAPL' AND fiscal_year = 2023;"
+  },
+  {
+    "id": "sec_pool_02",
+    "category": "single_metric",
+    "difficulty": "easy",
+    "question": "Show Microsoft's net income and diluted EPS in 2024.",
+    "sql": "SELECT net_income, eps_diluted FROM marts.fct_income_statement WHERE ticker = 'MSFT' AND fiscal_year = 2024;"
+  },
+  {
+    "id": "sec_pool_03",
+    "category": "single_metric",
+    "difficulty": "easy",
+    "question": "How much cash and cash equivalents did Alphabet hold at the end of fiscal year 2023?",
+    "sql": "SELECT cash_and_equivalents FROM marts.fct_balance_sheet WHERE ticker = 'GOOGL' AND fiscal_year = 2023;"
+  },
+  {
+    "id": "sec_pool_04",
+    "category": "single_metric",
+    "difficulty": "easy",
+    "question": "What was NVIDIA's free cash flow in 2024?",
+    "sql": "SELECT free_cash_flow FROM marts.fct_cash_flow WHERE ticker = 'NVDA' AND fiscal_year = 2024;"
+  },
+  {
+    "id": "sec_pool_05",
+    "category": "single_metric",
+    "difficulty": "easy",
+    "question": "List all tracked companies in the Information Technology sector along with their tickers and fiscal year end months.",
+    "sql": "SELECT ticker, company_name, fiscal_year_end_month FROM marts.dim_company WHERE sector = 'Information Technology' ORDER BY ticker;"
+  },
+  {
+    "id": "sec_pool_06",
+    "category": "single_metric",
+    "difficulty": "easy",
+    "question": "Which mart table stores free_cash_flow and what is its unit and formula?",
+    "sql": "SELECT metric_name, mart_table, unit, source_tags, description FROM marts.dim_metric WHERE metric_name = 'free_cash_flow';"
+  },
+  {
+    "id": "sec_pool_07",
+    "category": "single_metric",
+    "difficulty": "easy",
+    "question": "How much did Meta Platforms spend on research and development in fiscal year 2022?",
+    "sql": "SELECT research_and_development FROM marts.fct_income_statement WHERE ticker = 'META' AND fiscal_year = 2022;"
+  },
+  {
+    "id": "sec_pool_08",
+    "category": "single_metric",
+    "difficulty": "easy",
+    "question": "What were JPMorgan Chase's total assets and stockholders' equity at the end of 2023?",
+    "sql": "SELECT total_assets, stockholders_equity FROM marts.fct_balance_sheet WHERE ticker = 'JPM' AND fiscal_year = 2023;"
+  },
+  {
+    "id": "sec_pool_09",
+    "category": "single_metric",
+    "difficulty": "easy",
+    "question": "How much cash did Walmart spend on capital expenditures and share repurchases in 2024?",
+    "sql": "SELECT capital_expenditures, share_repurchases FROM marts.fct_cash_flow WHERE ticker = 'WMT' AND fiscal_year = 2024;"
+  },
+  {
+    "id": "sec_pool_10",
+    "category": "single_metric",
+    "difficulty": "easy",
+    "question": "Look up the CIK, state, and available fiscal year range for Tesla.",
+    "sql": "SELECT cik, ticker, company_name, state, first_fiscal_year, last_fiscal_year, fiscal_years_available FROM marts.dim_company WHERE company_name = 'Tesla';"
+  },
+  {
+    "id": "sec_pool_11",
+    "category": "yoy_trends",
+    "difficulty": "medium",
+    "question": "Show Amazon's annual revenue and year-over-year revenue growth percentage from 2019 to 2024.",
+    "sql": "SELECT i.fiscal_year, i.revenue, r.revenue_growth_yoy_pct FROM marts.fct_income_statement i JOIN marts.fct_financial_ratios r ON i.cik = r.cik AND i.fiscal_year = r.fiscal_year WHERE i.ticker = 'AMZN' AND i.fiscal_year BETWEEN 2019 AND 2024 ORDER BY i.fiscal_year;"
+  },
+  {
+    "id": "sec_pool_12",
+    "category": "yoy_trends",
+    "difficulty": "easy",
+    "question": "How has NVIDIA's gross margin percentage changed each fiscal year from 2020 through 2024?",
+    "sql": "SELECT fiscal_year, gross_margin_pct FROM marts.fct_financial_ratios WHERE ticker = 'NVDA' AND fiscal_year BETWEEN 2020 AND 2024 ORDER BY fiscal_year;"
+  },
+  {
+    "id": "sec_pool_13",
+    "category": "yoy_trends",
+    "difficulty": "easy",
+    "question": "Track Intel's operating cash flow, capital expenditures, and free cash flow across all available fiscal years.",
+    "sql": "SELECT fiscal_year, operating_cash_flow, capital_expenditures, free_cash_flow FROM marts.fct_cash_flow WHERE ticker = 'INTC' ORDER BY fiscal_year;"
+  },
+  {
+    "id": "sec_pool_14",
+    "category": "yoy_trends",
+    "difficulty": "easy",
+    "question": "In which fiscal year did Apple achieve its highest net income, and what was that amount?",
+    "sql": "SELECT fiscal_year, net_income FROM marts.fct_income_statement WHERE ticker = 'AAPL' AND net_income IS NOT NULL ORDER BY net_income DESC LIMIT 1;"
+  },
+  {
+    "id": "sec_pool_15",
+    "category": "yoy_trends",
+    "difficulty": "medium",
+    "question": "Show Microsoft's cumulative dividends paid and share repurchases from 2018 to 2024.",
+    "sql": "SELECT SUM(dividends_paid) AS total_dividends_paid, SUM(share_repurchases) AS total_share_repurchases FROM marts.fct_cash_flow WHERE ticker = 'MSFT' AND fiscal_year BETWEEN 2018 AND 2024;"
+  },
+  {
+    "id": "sec_pool_16",
+    "category": "yoy_trends",
+    "difficulty": "hard",
+    "question": "Calculate the year-over-year dollar change in Oracle's long-term debt from 2020 to 2024.",
+    "sql": "SELECT fiscal_year, long_term_debt, long_term_debt - LAG(long_term_debt) OVER (ORDER BY fiscal_year) AS debt_change_usd FROM marts.fct_balance_sheet WHERE ticker = 'ORCL' AND fiscal_year BETWEEN 2019 AND 2024 ORDER BY fiscal_year;"
+  },
+  {
+    "id": "sec_pool_17",
+    "category": "yoy_trends",
+    "difficulty": "easy",
+    "question": "Which fiscal years saw negative net income growth year-over-year for Pfizer?",
+    "sql": "SELECT fiscal_year, net_income_growth_yoy_pct FROM marts.fct_financial_ratios WHERE ticker = 'PFE' AND net_income_growth_yoy_pct < 0 ORDER BY fiscal_year;"
+  },
+  {
+    "id": "sec_pool_18",
+    "category": "yoy_trends",
+    "difficulty": "easy",
+    "question": "Show Visa's diluted shares count and diluted EPS trend from 2019 to 2024 to see buyback accretion.",
+    "sql": "SELECT fiscal_year, diluted_shares, eps_diluted FROM marts.fct_income_statement WHERE ticker = 'V' AND fiscal_year BETWEEN 2019 AND 2024 ORDER BY fiscal_year;"
+  },
+  {
+    "id": "sec_pool_19",
+    "category": "yoy_trends",
+    "difficulty": "hard",
+    "question": "Compute Alphabet's 5-year revenue compound annual growth rate (CAGR) between fiscal years 2019 and 2024.",
+    "sql": "SELECT ROUND((POWER(MAX(CASE WHEN fiscal_year = 2024 THEN revenue END) / NULLIF(MAX(CASE WHEN fiscal_year = 2019 THEN revenue END), 0), 1.0 / 5) - 1) * 100, 2) AS revenue_cagr_5yr_pct FROM marts.fct_income_statement WHERE ticker = 'GOOGL' AND fiscal_year IN (2019, 2024);"
+  },
+  {
+    "id": "sec_pool_20",
+    "category": "yoy_trends",
+    "difficulty": "medium",
+    "question": "Compare Procter & Gamble's operating margin in 2018 versus 2024 in percentage points.",
+    "sql": "SELECT MAX(CASE WHEN fiscal_year = 2018 THEN operating_margin_pct END) AS op_margin_2018_pct, MAX(CASE WHEN fiscal_year = 2024 THEN operating_margin_pct END) AS op_margin_2024_pct, ROUND(MAX(CASE WHEN fiscal_year = 2024 THEN operating_margin_pct END) - MAX(CASE WHEN fiscal_year = 2018 THEN operating_margin_pct END), 2) AS margin_change_pts FROM marts.fct_financial_ratios WHERE ticker = 'PG' AND fiscal_year IN (2018, 2024);"
+  },
+  {
+    "id": "sec_pool_21",
+    "category": "cross_company_sector",
+    "difficulty": "medium",
+    "question": "Rank all tracked companies by total revenue in fiscal year 2023 from highest to lowest.",
+    "sql": "SELECT c.ticker, c.company_name, c.sector, i.revenue FROM marts.fct_income_statement i JOIN marts.dim_company c ON i.cik = c.cik WHERE i.fiscal_year = 2023 AND i.revenue IS NOT NULL ORDER BY i.revenue DESC;"
+  },
+  {
+    "id": "sec_pool_22",
+    "category": "cross_company_sector",
+    "difficulty": "medium",
+    "question": "What was the average net margin percentage by sector in fiscal year 2023?",
+    "sql": "SELECT c.sector, COUNT(*) AS company_count, ROUND(AVG(r.net_margin_pct), 2) AS avg_net_margin_pct FROM marts.fct_financial_ratios r JOIN marts.dim_company c ON r.cik = c.cik WHERE r.fiscal_year = 2023 AND r.net_margin_pct IS NOT NULL GROUP BY c.sector ORDER BY avg_net_margin_pct DESC;"
+  },
+  {
+    "id": "sec_pool_23",
+    "category": "cross_company_sector",
+    "difficulty": "medium",
+    "question": "Compare total assets and stockholders' equity between JPMorgan Chase and Bank of America in 2023.",
+    "sql": "SELECT c.ticker, c.company_name, b.total_assets, b.stockholders_equity FROM marts.fct_balance_sheet b JOIN marts.dim_company c ON b.cik = c.cik WHERE c.ticker IN ('JPM', 'BAC') AND b.fiscal_year = 2023 ORDER BY b.total_assets DESC;"
+  },
+  {
+    "id": "sec_pool_24",
+    "category": "cross_company_sector",
+    "difficulty": "medium",
+    "question": "Which Health Care companies generated more than $10 billion in free cash flow in 2023?",
+    "sql": "SELECT c.ticker, c.company_name, cf.free_cash_flow FROM marts.fct_cash_flow cf JOIN marts.dim_company c ON cf.cik = c.cik WHERE c.sector = 'Health Care' AND cf.fiscal_year = 2023 AND cf.free_cash_flow > 10000000000 ORDER BY cf.free_cash_flow DESC;"
+  },
+  {
+    "id": "sec_pool_25",
+    "category": "cross_company_sector",
+    "difficulty": "medium",
+    "question": "Find the top 5 companies by R&D intensity percentage in fiscal year 2023.",
+    "sql": "SELECT c.ticker, c.company_name, r.rd_intensity_pct FROM marts.fct_financial_ratios r JOIN marts.dim_company c ON r.cik = c.cik WHERE r.fiscal_year = 2023 AND r.rd_intensity_pct IS NOT NULL ORDER BY r.rd_intensity_pct DESC LIMIT 5;"
+  },
+  {
+    "id": "sec_pool_26",
+    "category": "cross_company_sector",
+    "difficulty": "medium",
+    "question": "Compare Walmart and Costco on revenue, gross margin percentage, and current ratio in 2023.",
+    "sql": "SELECT c.ticker, c.company_name, i.revenue, r.gross_margin_pct, r.current_ratio FROM marts.dim_company c JOIN marts.fct_income_statement i ON c.cik = i.cik JOIN marts.fct_financial_ratios r ON c.cik = r.cik AND i.fiscal_year = r.fiscal_year WHERE c.ticker IN ('WMT', 'COST') AND i.fiscal_year = 2023 ORDER BY i.revenue DESC;"
+  },
+  {
+    "id": "sec_pool_27",
+    "category": "cross_company_sector",
+    "difficulty": "hard",
+    "question": "Which company had the highest return on equity within each sector in 2023?",
+    "sql": "WITH ranked AS (SELECT c.sector, c.ticker, c.company_name, r.return_on_equity_pct, ROW_NUMBER() OVER (PARTITION BY c.sector ORDER BY r.return_on_equity_pct DESC) AS rn FROM marts.fct_financial_ratios r JOIN marts.dim_company c ON r.cik = c.cik WHERE r.fiscal_year = 2023 AND r.return_on_equity_pct IS NOT NULL) SELECT sector, ticker, company_name, return_on_equity_pct FROM ranked WHERE rn = 1 ORDER BY return_on_equity_pct DESC;"
+  },
+  {
+    "id": "sec_pool_28",
+    "category": "cross_company_sector",
+    "difficulty": "medium",
+    "question": "Show total R&D spending across all Information Technology companies by fiscal year from 2020 to 2024.",
+    "sql": "SELECT i.fiscal_year, SUM(i.research_and_development) AS total_it_rd_usd FROM marts.fct_income_statement i JOIN marts.dim_company c ON i.cik = c.cik WHERE c.sector = 'Information Technology' AND i.fiscal_year BETWEEN 2020 AND 2024 GROUP BY i.fiscal_year ORDER BY i.fiscal_year;"
+  },
+  {
+    "id": "sec_pool_29",
+    "category": "cross_company_sector",
+    "difficulty": "medium",
+    "question": "Compare operating cash flow, capital expenditures, and free cash flow across all tracked Energy companies in 2023.",
+    "sql": "SELECT c.ticker, c.company_name, cf.operating_cash_flow, cf.capital_expenditures, cf.free_cash_flow FROM marts.fct_cash_flow cf JOIN marts.dim_company c ON cf.cik = c.cik WHERE c.sector = 'Energy' AND cf.fiscal_year = 2023 ORDER BY cf.operating_cash_flow DESC;"
+  },
+  {
+    "id": "sec_pool_30",
+    "category": "cross_company_sector",
+    "difficulty": "hard",
+    "question": "Which companies grew revenue by more than 15% year-over-year in both 2022 and 2023?",
+    "sql": "SELECT r22.ticker, c.company_name, r22.revenue_growth_yoy_pct AS growth_2022_pct, r23.revenue_growth_yoy_pct AS growth_2023_pct FROM marts.fct_financial_ratios r22 JOIN marts.fct_financial_ratios r23 ON r22.cik = r23.cik JOIN marts.dim_company c ON r22.cik = c.cik WHERE r22.fiscal_year = 2022 AND r23.fiscal_year = 2023 AND r22.revenue_growth_yoy_pct > 15 AND r23.revenue_growth_yoy_pct > 15 ORDER BY r23.revenue_growth_yoy_pct DESC;"
+  },
+  {
+    "id": "sec_pool_31",
+    "category": "ratios_and_joins",
+    "difficulty": "easy",
+    "question": "Show Apple's debt-to-equity ratio, current ratio, and return on assets in 2023.",
+    "sql": "SELECT fiscal_year, debt_to_equity, current_ratio, return_on_assets_pct FROM marts.fct_financial_ratios WHERE ticker = 'AAPL' AND fiscal_year = 2023;"
+  },
+  {
+    "id": "sec_pool_32",
+    "category": "ratios_and_joins",
+    "difficulty": "medium",
+    "question": "Which companies had a current ratio below 1.0 in fiscal year 2023?",
+    "sql": "SELECT c.ticker, c.company_name, r.current_ratio FROM marts.fct_financial_ratios r JOIN marts.dim_company c ON r.cik = c.cik WHERE r.fiscal_year = 2023 AND r.current_ratio < 1.0 ORDER BY r.current_ratio ASC;"
+  },
+  {
+    "id": "sec_pool_33",
+    "category": "ratios_and_joins",
+    "difficulty": "hard",
+    "question": "Calculate free cash flow conversion (free cash flow divided by net income) for Microsoft from 2020 to 2024.",
+    "sql": "SELECT cf.fiscal_year, cf.free_cash_flow, i.net_income, ROUND(cf.free_cash_flow / NULLIF(i.net_income, 0), 2) AS fcf_to_net_income_ratio FROM marts.fct_cash_flow cf JOIN marts.fct_income_statement i ON cf.cik = i.cik AND cf.fiscal_year = i.fiscal_year WHERE cf.ticker = 'MSFT' AND cf.fiscal_year BETWEEN 2020 AND 2024 ORDER BY cf.fiscal_year;"
+  },
+  {
+    "id": "sec_pool_34",
+    "category": "ratios_and_joins",
+    "difficulty": "medium",
+    "question": "Show companies with debt-to-equity above 2.0 and operating margin above 20% in 2023.",
+    "sql": "SELECT c.ticker, c.company_name, r.debt_to_equity, r.operating_margin_pct FROM marts.fct_financial_ratios r JOIN marts.dim_company c ON r.cik = c.cik WHERE r.fiscal_year = 2023 AND r.debt_to_equity > 2.0 AND r.operating_margin_pct > 20.0 ORDER BY r.debt_to_equity DESC;"
+  },
+  {
+    "id": "sec_pool_35",
+    "category": "ratios_and_joins",
+    "difficulty": "medium",
+    "question": "Compare effective tax rate percentage and income tax expense across NVIDIA, Apple, and Alphabet in 2023.",
+    "sql": "SELECT i.ticker, i.income_before_tax, i.income_tax_expense, r.effective_tax_rate_pct FROM marts.fct_income_statement i JOIN marts.fct_financial_ratios r ON i.cik = r.cik AND i.fiscal_year = r.fiscal_year WHERE i.ticker IN ('NVDA', 'AAPL', 'GOOGL') AND i.fiscal_year = 2023 ORDER BY r.effective_tax_rate_pct DESC;"
+  },
+  {
+    "id": "sec_pool_36",
+    "category": "ratios_and_joins",
+    "difficulty": "medium",
+    "question": "Compute net debt (long-term debt minus cash and equivalents) for Oracle from 2019 to 2024.",
+    "sql": "SELECT fiscal_year, long_term_debt, cash_and_equivalents, (long_term_debt - cash_and_equivalents) AS net_debt_usd FROM marts.fct_balance_sheet WHERE ticker = 'ORCL' AND fiscal_year BETWEEN 2019 AND 2024 ORDER BY fiscal_year;"
+  },
+  {
+    "id": "sec_pool_37",
+    "category": "ratios_and_joins",
+    "difficulty": "medium",
+    "question": "What share of operating cash flow did Johnson & Johnson spend on capital expenditures in 2023?",
+    "sql": "SELECT fiscal_year, operating_cash_flow, capital_expenditures, ROUND((capital_expenditures / NULLIF(operating_cash_flow, 0)) * 100, 2) AS capex_pct_of_ocf FROM marts.fct_cash_flow WHERE ticker = 'JNJ' AND fiscal_year = 2023;"
+  },
+  {
+    "id": "sec_pool_38",
+    "category": "ratios_and_joins",
+    "difficulty": "hard",
+    "question": "Show total capital returned to shareholders (dividends paid plus share repurchases) as a percentage of free cash flow for Consumer Staples companies in 2023.",
+    "sql": "SELECT c.ticker, c.company_name, cf.dividends_paid, cf.share_repurchases, cf.free_cash_flow, ROUND(((COALESCE(cf.dividends_paid, 0) + COALESCE(cf.share_repurchases, 0)) / NULLIF(cf.free_cash_flow, 0)) * 100, 2) AS payout_pct_of_fcf FROM marts.fct_cash_flow cf JOIN marts.dim_company c ON cf.cik = c.cik WHERE c.sector = 'Consumer Staples' AND cf.fiscal_year = 2023 ORDER BY payout_pct_of_fcf DESC;"
+  },
+  {
+    "id": "sec_pool_39",
+    "category": "ratios_and_joins",
+    "difficulty": "hard",
+    "question": "Evaluate the Rule of 40 (revenue growth YoY % plus free cash flow margin %) for Information Technology companies in 2023.",
+    "sql": "SELECT c.ticker, c.company_name, r.revenue_growth_yoy_pct, r.free_cash_flow_margin_pct, ROUND(r.revenue_growth_yoy_pct + r.free_cash_flow_margin_pct, 2) AS rule_of_40_score FROM marts.fct_financial_ratios r JOIN marts.dim_company c ON r.cik = c.cik WHERE c.sector = 'Information Technology' AND r.fiscal_year = 2023 AND r.revenue_growth_yoy_pct IS NOT NULL AND r.free_cash_flow_margin_pct IS NOT NULL ORDER BY rule_of_40_score DESC;"
+  },
+  {
+    "id": "sec_pool_40",
+    "category": "ratios_and_joins",
+    "difficulty": "easy",
+    "question": "List all calculated ratio metrics in dim_metric along with their formulas from source_tags.",
+    "sql": "SELECT metric_name, unit, description, source_tags FROM marts.dim_metric WHERE mart_table = 'fct_financial_ratios' ORDER BY metric_name;"
+  },
+  {
+    "id": "sec_pool_41",
+    "category": "coverage_and_analyst",
+    "difficulty": "medium",
+    "question": "Which company-year records have the lowest data coverage percentage across the warehouse?",
+    "sql": "SELECT ticker, fiscal_year, metrics_expected, metrics_available, metrics_missing, coverage_pct, missing_metrics FROM marts.fct_data_coverage ORDER BY coverage_pct ASC, fiscal_year DESC LIMIT 10;"
+  },
+  {
+    "id": "sec_pool_42",
+    "category": "coverage_and_analyst",
+    "difficulty": "medium",
+    "question": "Show the data coverage and missing metrics for JPMorgan Chase and Bank of America in 2023.",
+    "sql": "SELECT ticker, fiscal_year, coverage_pct, metrics_available, metrics_missing, missing_metrics FROM marts.fct_data_coverage WHERE ticker IN ('JPM', 'BAC') AND fiscal_year = 2023 ORDER BY ticker;"
+  },
+  {
+    "id": "sec_pool_43",
+    "category": "coverage_and_analyst",
+    "difficulty": "medium",
+    "question": "Which income statement rows relied on derived values or restated figures across all companies?",
+    "sql": "SELECT ticker, fiscal_year, has_derived_values, has_restated_values FROM marts.fct_income_statement WHERE has_derived_values = TRUE OR has_restated_values = TRUE ORDER BY ticker, fiscal_year;"
+  },
+  {
+    "id": "sec_pool_44",
+    "category": "coverage_and_analyst",
+    "difficulty": "hard",
+    "question": "Verify the balance sheet accounting identity (total_assets minus total_liabilities_and_equity) for all companies in 2023 to check for discrepancies greater than $1,000.",
+    "sql": "SELECT ticker, fiscal_year, total_assets, total_liabilities_and_equity, ABS(total_assets - total_liabilities_and_equity) AS balance_diff_usd FROM marts.fct_balance_sheet WHERE fiscal_year = 2023 AND ABS(total_assets - total_liabilities_and_equity) > 1000 ORDER BY balance_diff_usd DESC;"
+  },
+  {
+    "id": "sec_pool_45",
+    "category": "coverage_and_analyst",
+    "difficulty": "hard",
+    "question": "Cross-check whether reported free_cash_flow equals operating_cash_flow minus capital_expenditures for Tesla across all years.",
+    "sql": "SELECT fiscal_year, free_cash_flow, (operating_cash_flow - capital_expenditures) AS recomputed_fcf, ROUND(free_cash_flow - (operating_cash_flow - capital_expenditures), 2) AS diff_usd FROM marts.fct_cash_flow WHERE ticker = 'TSLA' ORDER BY fiscal_year;"
+  },
+  {
+    "id": "sec_pool_46",
+    "category": "coverage_and_analyst",
+    "difficulty": "hard",
+    "question": "Perform a DuPont ROE decomposition for Apple in 2023 showing net margin %, asset turnover, and equity multiplier alongside reported ROE %.",
+    "sql": "SELECT r.ticker, r.fiscal_year, r.return_on_equity_pct, r.net_margin_pct, ROUND(i.revenue / NULLIF(b.total_assets, 0), 3) AS asset_turnover, ROUND(b.total_assets / NULLIF(b.stockholders_equity, 0), 3) AS equity_multiplier FROM marts.fct_financial_ratios r JOIN marts.fct_income_statement i ON r.cik = i.cik AND r.fiscal_year = i.fiscal_year JOIN marts.fct_balance_sheet b ON r.cik = b.cik AND r.fiscal_year = b.fiscal_year WHERE r.ticker = 'AAPL' AND r.fiscal_year = 2023;"
+  },
+  {
+    "id": "sec_pool_47",
+    "category": "coverage_and_analyst",
+    "difficulty": "easy",
+    "question": "Which metrics in dim_metric can be derived by our pipeline when not explicitly reported by a company?",
+    "sql": "SELECT metric_name, mart_table, unit, source_tags FROM marts.dim_metric WHERE can_be_derived = TRUE ORDER BY mart_table, metric_name;"
+  },
+  {
+    "id": "sec_pool_48",
+    "category": "coverage_and_analyst",
+    "difficulty": "hard",
+    "question": "Identify companies where net income was positive in 2023, yet operating cash flow was lower than net income (earnings quality check).",
+    "sql": "SELECT i.ticker, c.company_name, i.net_income, cf.operating_cash_flow, (cf.operating_cash_flow - i.net_income) AS ocf_minus_ni_usd FROM marts.fct_income_statement i JOIN marts.fct_cash_flow cf ON i.cik = cf.cik AND i.fiscal_year = cf.fiscal_year JOIN marts.dim_company c ON i.cik = c.cik WHERE i.fiscal_year = 2023 AND i.net_income > 0 AND cf.operating_cash_flow < i.net_income ORDER BY ocf_minus_ni_usd ASC;"
+  },
+  {
+    "id": "sec_pool_49",
+    "category": "coverage_and_analyst",
+    "difficulty": "hard",
+    "question": "Check interest coverage ratio (operating_income / interest_expense) for companies with positive interest expense in 2023.",
+    "sql": "SELECT c.ticker, c.company_name, i.operating_income, i.interest_expense, ROUND(i.operating_income / NULLIF(i.interest_expense, 0), 2) AS interest_coverage_ratio FROM marts.fct_income_statement i JOIN marts.dim_company c ON i.cik = c.cik WHERE i.fiscal_year = 2023 AND i.interest_expense > 0 ORDER BY interest_coverage_ratio ASC;"
+  },
+  {
+    "id": "sec_pool_50",
+    "category": "coverage_and_analyst",
+    "difficulty": "medium",
+    "question": "Summarize average data coverage percentage and total derived metrics count per company across all available fiscal years.",
+    "sql": "SELECT c.ticker, c.company_name, c.sector, COUNT(*) AS years_tracked, ROUND(AVG(dc.coverage_pct), 2) AS avg_coverage_pct, SUM(dc.metrics_derived) AS total_derived_metrics FROM marts.fct_data_coverage dc JOIN marts.dim_company c ON dc.cik = c.cik GROUP BY c.ticker, c.company_name, c.sector ORDER BY avg_coverage_pct ASC, c.ticker;"
+  }
+]

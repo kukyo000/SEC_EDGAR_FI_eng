@@ -1,0 +1,142 @@
+[
+  {
+    "id": "sec_eval_01",
+    "category": "single_metric",
+    "difficulty": "easy",
+    "question": "What was UnitedHealth Group's revenue and operating income in fiscal year 2023?",
+    "sql": "SELECT revenue, operating_income FROM marts.fct_income_statement WHERE ticker = 'UNH' AND fiscal_year = 2023;"
+  },
+  {
+    "id": "sec_eval_02",
+    "category": "single_metric",
+    "difficulty": "easy",
+    "question": "Show Chevron's dividends paid and share repurchases in 2022.",
+    "sql": "SELECT dividends_paid, share_repurchases FROM marts.fct_cash_flow WHERE ticker = 'CVX' AND fiscal_year = 2022;"
+  },
+  {
+    "id": "sec_eval_03",
+    "category": "single_metric",
+    "difficulty": "easy",
+    "question": "Which tracked companies have a fiscal year end month other than December?",
+    "sql": "SELECT ticker, company_name, fiscal_year_end_month FROM marts.dim_company WHERE fiscal_year_end_month != 12 ORDER BY fiscal_year_end_month, ticker;"
+  },
+  {
+    "id": "sec_eval_04",
+    "category": "single_metric",
+    "difficulty": "easy",
+    "question": "List all balance sheet metrics in dim_metric along with their units and descriptions.",
+    "sql": "SELECT metric_name, unit, description FROM marts.dim_metric WHERE mart_table = 'fct_balance_sheet' ORDER BY metric_name;"
+  },
+  {
+    "id": "sec_eval_05",
+    "category": "yoy_trends",
+    "difficulty": "medium",
+    "question": "Show Costco's net income and free cash flow in each fiscal year from 2021 to 2024.",
+    "sql": "SELECT i.fiscal_year, i.net_income, cf.free_cash_flow FROM marts.fct_income_statement i JOIN marts.fct_cash_flow cf ON i.cik = cf.cik AND i.fiscal_year = cf.fiscal_year WHERE i.ticker = 'COST' AND i.fiscal_year BETWEEN 2021 AND 2024 ORDER BY i.fiscal_year;"
+  },
+  {
+    "id": "sec_eval_06",
+    "category": "cross_company_sector",
+    "difficulty": "medium",
+    "question": "Rank all Consumer Discretionary and Consumer Staples companies by operating margin percentage in 2023.",
+    "sql": "SELECT c.ticker, c.company_name, c.sector, r.operating_margin_pct FROM marts.fct_financial_ratios r JOIN marts.dim_company c ON r.cik = c.cik WHERE c.sector IN ('Consumer Discretionary', 'Consumer Staples') AND r.fiscal_year = 2023 AND r.operating_margin_pct IS NOT NULL ORDER BY r.operating_margin_pct DESC;"
+  },
+  {
+    "id": "sec_eval_07",
+    "category": "cross_company_sector",
+    "difficulty": "medium",
+    "question": "What was the average free cash flow margin percentage for each sector in fiscal year 2022?",
+    "sql": "SELECT c.sector, ROUND(AVG(r.free_cash_flow_margin_pct), 2) AS avg_fcf_margin_pct FROM marts.fct_financial_ratios r JOIN marts.dim_company c ON r.cik = c.cik WHERE r.fiscal_year = 2022 AND r.free_cash_flow_margin_pct IS NOT NULL GROUP BY c.sector ORDER BY avg_fcf_margin_pct DESC;"
+  },
+  {
+    "id": "sec_eval_08",
+    "category": "yoy_trends",
+    "difficulty": "hard",
+    "question": "Which companies increased their gross margin percentage every single year from 2021 through 2023?",
+    "sql": "SELECT r21.ticker, c.company_name, r21.gross_margin_pct AS gm_2021, r22.gross_margin_pct AS gm_2022, r23.gross_margin_pct AS gm_2023 FROM marts.fct_financial_ratios r21 JOIN marts.fct_financial_ratios r22 ON r21.cik = r22.cik AND r22.fiscal_year = 2022 JOIN marts.fct_financial_ratios r23 ON r21.cik = r23.cik AND r23.fiscal_year = 2023 JOIN marts.dim_company c ON r21.cik = c.cik WHERE r21.fiscal_year = 2021 AND r22.gross_margin_pct > r21.gross_margin_pct AND r23.gross_margin_pct > r22.gross_margin_pct ORDER BY gm_2023 DESC;"
+  },
+  {
+    "id": "sec_eval_09",
+    "category": "yoy_trends",
+    "difficulty": "medium",
+    "question": "Show Bank of America's return on assets and return on equity from 2019 to 2024.",
+    "sql": "SELECT fiscal_year, return_on_assets_pct, return_on_equity_pct FROM marts.fct_financial_ratios WHERE ticker = 'BAC' AND fiscal_year BETWEEN 2019 AND 2024 ORDER BY fiscal_year;"
+  },
+  {
+    "id": "sec_eval_10",
+    "category": "cross_company_sector",
+    "difficulty": "hard",
+    "question": "What percentage of total combined revenue across all tracked companies in 2023 came from Walmart and Amazon together?",
+    "sql": "SELECT ROUND((SUM(CASE WHEN ticker IN ('WMT', 'AMZN') THEN revenue ELSE 0 END) / NULLIF(SUM(revenue), 0)) * 100, 2) AS wmt_amzn_revenue_share_pct FROM marts.fct_income_statement WHERE fiscal_year = 2023;"
+  },
+  {
+    "id": "sec_eval_11",
+    "category": "coverage_and_analyst",
+    "difficulty": "medium",
+    "question": "How many fiscal years had restated values on the balance sheet for each tracked company?",
+    "sql": "SELECT ticker, COUNT(*) FILTER (WHERE has_restated_values = TRUE) AS restated_years_count FROM marts.fct_balance_sheet GROUP BY ticker ORDER BY restated_years_count DESC, ticker;"
+  },
+  {
+    "id": "sec_eval_12",
+    "category": "ratios_and_joins",
+    "difficulty": "hard",
+    "question": "For companies reporting research and development expenses in 2023, compute R&D spending as a percentage of total operating expenses.",
+    "sql": "SELECT c.ticker, c.company_name, i.research_and_development, i.operating_expenses, ROUND((i.research_and_development / NULLIF(i.operating_expenses, 0)) * 100, 2) AS rd_share_of_opex_pct FROM marts.fct_income_statement i JOIN marts.dim_company c ON i.cik = c.cik WHERE i.fiscal_year = 2023 AND i.research_and_development IS NOT NULL ORDER BY rd_share_of_opex_pct DESC;"
+  },
+  {
+    "id": "sec_eval_13",
+    "category": "coverage_and_analyst",
+    "difficulty": "hard",
+    "question": "Which company-year records had blank return_on_equity_pct or blank debt_to_equity due to non-positive stockholders' equity?",
+    "sql": "SELECT b.ticker, b.fiscal_year, b.stockholders_equity, r.return_on_equity_pct, r.debt_to_equity FROM marts.fct_balance_sheet b JOIN marts.fct_financial_ratios r ON b.cik = r.cik AND b.fiscal_year = r.fiscal_year WHERE b.stockholders_equity <= 0 OR (r.return_on_equity_pct IS NULL AND b.stockholders_equity IS NOT NULL) ORDER BY b.ticker, b.fiscal_year;"
+  },
+  {
+    "id": "sec_eval_14",
+    "category": "ratios_and_joins",
+    "difficulty": "medium",
+    "question": "Compare working capital (total current assets minus total current liabilities) for Apple, Microsoft, and NVIDIA at the end of 2023.",
+    "sql": "SELECT ticker, total_current_assets, total_current_liabilities, (total_current_assets - total_current_liabilities) AS working_capital_usd FROM marts.fct_balance_sheet WHERE ticker IN ('AAPL', 'MSFT', 'NVDA') AND fiscal_year = 2023 ORDER BY working_capital_usd DESC;"
+  },
+  {
+    "id": "sec_eval_15",
+    "category": "ratios_and_joins",
+    "difficulty": "hard",
+    "question": "Identify companies in 2023 whose capital expenditures exceeded their depreciation and amortization expense, along with the CapEx-to-D&A ratio.",
+    "sql": "SELECT c.ticker, c.company_name, cf.capital_expenditures, cf.depreciation_amortization, ROUND(cf.capital_expenditures / NULLIF(cf.depreciation_amortization, 0), 2) AS capex_to_da_ratio FROM marts.fct_cash_flow cf JOIN marts.dim_company c ON cf.cik = c.cik WHERE cf.fiscal_year = 2023 AND cf.capital_expenditures > cf.depreciation_amortization ORDER BY capex_to_da_ratio DESC;"
+  },
+  {
+    "id": "sec_eval_16",
+    "category": "yoy_trends",
+    "difficulty": "hard",
+    "question": "Show the top 3 companies with the largest absolute jump in operating margin percentage between 2022 and 2023.",
+    "sql": "SELECT r23.ticker, c.company_name, r22.operating_margin_pct AS op_margin_2022, r23.operating_margin_pct AS op_margin_2023, ROUND(r23.operating_margin_pct - r22.operating_margin_pct, 2) AS margin_jump_pts FROM marts.fct_financial_ratios r23 JOIN marts.fct_financial_ratios r22 ON r23.cik = r22.cik AND r22.fiscal_year = 2022 JOIN marts.dim_company c ON r23.cik = c.cik WHERE r23.fiscal_year = 2023 AND r23.operating_margin_pct IS NOT NULL AND r22.operating_margin_pct IS NOT NULL ORDER BY margin_jump_pts DESC LIMIT 3;"
+  },
+  {
+    "id": "sec_eval_17",
+    "category": "coverage_and_analyst",
+    "difficulty": "hard",
+    "question": "List all Financials sector companies in 2023 where cost_of_revenue is blank and show their missing_metrics from fct_data_coverage.",
+    "sql": "SELECT c.ticker, c.company_name, dc.coverage_pct, dc.missing_metrics FROM marts.dim_company c JOIN marts.fct_income_statement i ON c.cik = i.cik AND i.fiscal_year = 2023 JOIN marts.fct_data_coverage dc ON c.cik = dc.cik AND dc.fiscal_year = 2023 WHERE c.sector = 'Financials' AND i.cost_of_revenue IS NULL ORDER BY c.ticker;"
+  },
+  {
+    "id": "sec_eval_18",
+    "category": "ratios_and_joins",
+    "difficulty": "hard",
+    "question": "Calculate EBITDA proxy (operating_income plus depreciation_amortization) and net debt to EBITDA ratio for Intel and Oracle in 2023.",
+    "sql": "SELECT i.ticker, (i.operating_income + cf.depreciation_amortization) AS ebitda_proxy_usd, (b.long_term_debt - b.cash_and_equivalents) AS net_debt_usd, ROUND((b.long_term_debt - b.cash_and_equivalents) / NULLIF(i.operating_income + cf.depreciation_amortization, 0), 2) AS net_debt_to_ebitda FROM marts.fct_income_statement i JOIN marts.fct_cash_flow cf ON i.cik = cf.cik AND i.fiscal_year = cf.fiscal_year JOIN marts.fct_balance_sheet b ON i.cik = b.cik AND i.fiscal_year = b.fiscal_year WHERE i.ticker IN ('INTC', 'ORCL') AND i.fiscal_year = 2023 ORDER BY i.ticker;"
+  },
+  {
+    "id": "sec_eval_19",
+    "category": "cross_company_sector",
+    "difficulty": "hard",
+    "question": "For each sector in 2023, compute the median revenue and total net income across tracked companies.",
+    "sql": "SELECT c.sector, ROUND(MEDIAN(i.revenue), 2) AS median_revenue_usd, SUM(i.net_income) AS total_net_income_usd FROM marts.fct_income_statement i JOIN marts.dim_company c ON i.cik = c.cik WHERE i.fiscal_year = 2023 GROUP BY c.sector ORDER BY total_net_income_usd DESC;"
+  },
+  {
+    "id": "sec_eval_20",
+    "category": "coverage_and_analyst",
+    "difficulty": "hard",
+    "question": "Which companies generated positive free cash flow in every single fiscal year from 2019 through 2024?",
+    "sql": "SELECT c.ticker, c.company_name, COUNT(cf.free_cash_flow) AS positive_fcf_years FROM marts.fct_cash_flow cf JOIN marts.dim_company c ON cf.cik = c.cik WHERE cf.fiscal_year BETWEEN 2019 AND 2024 GROUP BY c.ticker, c.company_name HAVING COUNT(cf.free_cash_flow) = 6 AND MIN(cf.free_cash_flow) > 0 ORDER BY c.ticker;"
+  }
+]
