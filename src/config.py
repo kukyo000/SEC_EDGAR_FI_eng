@@ -111,6 +111,8 @@ class configs:
     PROC_XBRL_DIR: Path = field(init=False)
     FS_RAW_DIR: Path = field(init=False)
     DB_FILE_PATH:Path = field(init=False)
+    PROMPTS_DIR: Path = field(init=False)
+    MARTS_DIR: Path = field(init=False)
     
     def __post_init__(self):
         # Set paths dynamically after initiation to bypass frozen=True restriction
@@ -120,9 +122,11 @@ class configs:
         object.__setattr__(self, 'PROC_XBRL_DIR', self.project_root/self.PROC_DATA_DIR/"xbrl")
         object.__setattr__(self, 'FS_RAW_DIR', self.project_root/self.RAW_DATA_DIR/"financial_statements")
         object.__setattr__(self,'DB_FILE_PATH',self.project_root/"data"/"warehouse"/"sec_edgar.duckdb")
+        object.__setattr__(self, "PROMPTS_DIR", self.project_root /"src"/"text_to_sql"/ "prompts")
+        object.__setattr__(self, "MARTS_DIR", self.project_root / "dbt_project" / "models" / "marts")
         
         # Create directories only when the config object is actually instantiated
-        for directory in (self.RAW_DATA_DIR, self.PROC_DATA_DIR, self.VECTOR_DATA_DIR,self.PROC_XBRL_DIR,self.FS_RAW_DIR, self.DB_FILE_PATH.parent):
+        for directory in (self.RAW_DATA_DIR, self.PROC_DATA_DIR, self.VECTOR_DATA_DIR,self.PROC_XBRL_DIR,self.FS_RAW_DIR, self.DB_FILE_PATH.parent,self.PROMPTS_DIR):
             try:
                 directory.mkdir(parents=True, exist_ok=True)
             except Exception as e:
