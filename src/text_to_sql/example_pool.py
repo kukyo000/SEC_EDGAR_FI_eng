@@ -1,6 +1,7 @@
 import json
 import re
-from dataclasses import dataclass, field
+from contextlib import closing
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
@@ -27,8 +28,8 @@ class ExampleItem:
     db_id: str = "sec_edgar"
     category: str = "general"
     difficulty: str = "medium"
-    masked_question: str | None = field(default=None)
-    sql_skeleton: str | None = field(default=None)
+    masked_question: str | None = None
+    sql_skeleton: str | None = None
 
 
 def _normalize_text(text: str) -> str:
@@ -36,158 +37,77 @@ def _normalize_text(text: str) -> str:
     return re.sub(r"\s+", " ", text.strip().lower()).rstrip(";")
 
 
-def _default_prompts_dir() -> Path:
+def _load(path: Path, domain: DomainType) -> list[ExampleItem]:
+    """Read a JSON list of {id, question, sql, ...} entries into ExampleItems."""
+    spider = domain == "spider"
+    items = [
+        ExampleItem(
+            id=e["id"],
+            question=e["question"].strip(),
+            sql=e["sql"].strip(),
+            domain=domain,
+            db_id=e["db_id"] if spider else "sec_edgar",
+            category=e["db_id"] if spider else e.get("category", "general"),
+            difficulty=e.get("difficulty", "spider" if spider else "medium"),
+        )
+        for e in json.loads(path.read_text(encoding="utf-8"))
+    ]
+    logger.info("Loaded %d %s examples from %s", len(items), domain, path)
+    return items
+
+
+def _prompts_dir() -> Path:
     return Path(getattr(config, "PROMPTS_DIR", config.project_root / "prompts"))
 
 
-def _default_spider_dir() -> Path:
-    return Path(getattr(config, "SPIDER_DIR", config.project_root / "data" / "spider"))
-
-
 def load_sec_example_pool(path: Path | None = None) -> list[ExampleItem]:
-    """Load the curated SEC (question, sql) retrieval pool from JSON."""
-    pool_path = Path(path) if path else _default_prompts_dir() / "sec_example_pool.json"
-    if not pool_path.is_file():
-        raise FileNotFoundError(f"SEC example pool not found at {pool_path}")
-
-    raw_items = json.loads(pool_path.read_text(encoding="utf-8"))
-    items = [
-        ExampleItem(
-            id=entry["id"],
-            question=entry["question"].strip(),
-            sql=entry["sql"].strip(),
-            domain="sec",
-            db_id="sec_edgar",
-            category=entry.get("category", "general"),
-            difficulty=entry.get("difficulty", "medium"),
-        )
-        for entry in raw_items
-    ]
-    logger.info("Loaded %d SEC pool examples from %s", len(items), pool_path)
-    return items
+    """Load the curated SEC (question, sql) retrieval pool."""
+    return _load(Path(path or _prompts_dir() / "sec_example_pool.json"), "sec")
 
 
 def load_sec_eval_questions(path: Path | None = None) -> list[ExampleItem]:
-    """Load the held-out SEC evaluation questions from JSON."""
-    eval_path = Path(path) if path else _default_prompts_dir() / "sec_eval_questions.json"
-    if not eval_path.is_file():
-        raise FileNotFoundError(f"SEC evaluation set not found at {eval_path}")
-
-    raw_items = json.loads(eval_path.read_text(encoding="utf-8"))
-    items = [
-        ExampleItem(
-            id=entry["id"],
-            question=entry["question"].strip(),
-            sql=entry["sql"].strip(),
-            domain="sec",
-            db_id="sec_edgar",
-            category=entry.get("category", "general"),
-            difficulty=entry.get("difficulty", "medium"),
-        )
-        for entry in raw_items
-    ]
-    logger.info("Loaded %d SEC held-out evaluation questions from %s", len(items), eval_path)
-    return items
+    """Load the held-out SEC evaluation questions."""
+    return _load(Path(path or _prompts_dir() / "sec_eval_questions.json"), "sec")
 
 
 def load_spider_pool(
-    split: Literal["train", "dev_subset"] = "train",
-    spider_dir: Path | None = None,
+    split: Literal["train", "dev_subset"] = "train", spider_dir: Path | None = None
 ) -> list[ExampleItem]:
-    """
-    Load Spider 1.0 examples prepared by scripts/setup_spider.py.
-    - 'train': 7,000-example retrieval pool
-    - 'dev_subset': 100-question stratified evaluation set
-    """
-    base_dir = Path(spider_dir) if spider_dir else _default_spider_dir()
-    filename = (
-        "spider_example_pool.json" if split == "train" else "spider_dev_subset_100.json"
-    )
-    target = base_dir / filename
-    if not target.is_file():
-        raise FileNotFoundError(
-            f"Spider split '{split}' not found at {target}. Run `python -m scripts.setup_spider` first."
-        )
-
-    raw_items = json.loads(target.read_text(encoding="utf-8"))
-    items = [
-        ExampleItem(
-            id=entry["id"],
-            question=entry["question"].strip(),
-            sql=entry["sql"].strip(),
-            domain="spider",
-            db_id=entry["db_id"],
-            category=entry["db_id"],
-            difficulty=entry.get("difficulty", "spider"),
-        )
-        for entry in raw_items
-    ]
-    logger.info("Loaded %d Spider '%s' examples from %s", len(items), split, target)
-    return items
+    """Load Spider examples written by scripts/setup_spider.py ('train' pool or 'dev_subset' eval set)."""
+    base = Path(spider_dir or getattr(config, "SPIDER_DIR", config.project_root / "data" / "spider"))
+    name = "spider_example_pool.json" if split == "train" else "spider_dev_subset_100.json"
+    return _load(base / name, "spider")  # missing file? run `python -m scripts.setup_spider`
 
 
-def check_no_leakage(
-    pool: list[ExampleItem], eval_set: list[ExampleItem]
-) -> None:
+def check_no_leakage(pool: list[ExampleItem], eval_set: list[ExampleItem]) -> None:
     """Ensure zero question or SQL overlap between the retrieval pool and evaluation set."""
-    pool_questions = {_normalize_text(x.question) for x in pool}
-    pool_sqls = {_normalize_text(x.sql) for x in pool}
-
-    leaked_q = [x.id for x in eval_set if _normalize_text(x.question) in pool_questions]
-    leaked_sql = [x.id for x in eval_set if _normalize_text(x.sql) in pool_sqls]
-
+    pool_q = {_normalize_text(x.question) for x in pool}
+    pool_sql = {_normalize_text(x.sql) for x in pool}
+    leaked_q = [x.id for x in eval_set if _normalize_text(x.question) in pool_q]
+    leaked_sql = [x.id for x in eval_set if _normalize_text(x.sql) in pool_sql]
     if leaked_q or leaked_sql:
-        raise ValueError(
-            f"Data leakage detected! Overlapping questions={leaked_q}, overlapping SQL={leaked_sql}"
-        )
-    logger.info(
-        "Leakage check passed: 0 overlaps between %d pool items and %d eval items.",
-        len(pool),
-        len(eval_set),
-    )
+        raise ValueError(f"Data leakage detected! Overlapping questions={leaked_q}, overlapping SQL={leaked_sql}")
+    logger.info("Leakage check passed: %d pool items vs %d eval items.", len(pool), len(eval_set))
 
 
 def validate_sec_queries(items: list[ExampleItem]) -> dict[str, int]:
-    """
-    Execute every SEC query read-only against DuckDB to verify syntax and schema alignment.
-    Returns mapping of item_id -> row_count.
-    """
-    db_path = Path(config.DB_FILE_PATH)
-    if not db_path.is_file():
-        raise FileNotFoundError(f"DuckDB database not found at {db_path}")
-
+    """Run every SEC query read-only on DuckDB to check syntax and schema. Returns item_id -> row_count."""
     row_counts: dict[str, int] = {}
-    failures: list[tuple[str, str]] = []
-
-    conn = duckdb.connect(str(db_path), read_only=True)
-    try:
+    failures: list[str] = []
+    with closing(duckdb.connect(str(config.DB_FILE_PATH), read_only=True)) as conn:  # read-only: writes can't run
         for item in items:
-            sql_upper = item.sql.lstrip().upper()
-            if not (sql_upper.startswith("SELECT") or sql_upper.startswith("WITH")):
-                failures.append((item.id, "Query is not read-only SELECT/WITH"))
-                continue
             try:
-                rows = conn.execute(item.sql).fetchall()
-                row_counts[item.id] = len(rows)
+                row_counts[item.id] = len(conn.execute(item.sql).fetchall())
             except Exception as exc:
-                failures.append((item.id, str(exc)))
-    finally:
-        conn.close()
-
+                logger.error("Query validation failed for %s: %s", item.id, exc)
+                failures.append(item.id)
     if failures:
-        for item_id, err in failures:
-            logger.error("Query validation failed for %s: %s", item_id, err)
         raise RuntimeError(f"{len(failures)}/{len(items)} SEC queries failed DuckDB validation.")
 
-    empty_ids = [k for k, v in row_counts.items() if v == 0]
-    if empty_ids:
-        logger.warning(
-            "%d queries returned 0 rows (verify expected for edge cases): %s",
-            len(empty_ids),
-            empty_ids,
-        )
-
-    logger.info("Validated %d/%d SEC queries cleanly on DuckDB.", len(items), len(items))
+    empty = [k for k, v in row_counts.items() if v == 0]
+    if empty:
+        logger.warning("%d queries returned 0 rows (verify expected for edge cases): %s", len(empty), empty)
+    logger.info("Validated %d SEC queries cleanly on DuckDB.", len(items))
     return row_counts
 
 
